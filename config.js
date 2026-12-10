@@ -6,6 +6,6 @@ module.exports = {
   version: '1.0.0',
   prefix: '.',
   timezone: 'America/Port-au-Prince',
-  pairing: false,
+  pairing: true,
   pairingNumber: process.env.PAIRING_NUMBER || ''
 };
