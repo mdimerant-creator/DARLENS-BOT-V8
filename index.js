@@ -5,7 +5,7 @@ const config = require('./config');
 const handler = require('./lib/handler');
 const seen = new Set();
 async function start(){
-  const { state, saveCreds } = await useMultiFileAuthState('sessions');
+  const { state, saveCreds } = await useMultiFileAuthState('sessions2');
   const sock = makeWASocket({ logger: pino({ level: 'silent' }), auth: state, printQRInTerminal: false, browser: ['DARLENS BOT','Chrome','1.0'] });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async (u)=>{
