@@ -1,16 +1,19 @@
 require('dotenv').config();
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const config = require('./config');
 const handler = require('./lib/handler');
 const seen = new Set();
 
 async function start(){
-  const { state, saveCreds } = await useMultiFileAuthState('sessions5');
+  const { state, saveCreds } = await useMultiFileAuthState('sessions7');
+  const { version } = await fetchLatestBaileysVersion();
+  console.log('Baileys version:', version);
   const sock = makeWASocket({ 
     logger: pino({ level: 'silent' }), 
     auth: state, 
     printQRInTerminal: false, 
+    version,
     browser: ['DARLENS BOT','Chrome','1.0'] 
   });
 
@@ -21,12 +24,11 @@ async function start(){
   sock.ev.on('connection.update', async (u)=>{
     const { connection, lastDisconnect } = u;
 
-    // PAIRING CODE - mande l lè WhatsApp pare
     if(connection === 'connecting' && !state.creds.registered && !pairingDemande){
       pairingDemande = true;
       const num = (process.env.PAIRING_NUMBER || config.pairingNumber || '').replace(/[^0-9]/g, '');
       console.log('Ap mande kod pou nimewo:', num);
-      await new Promise(r => setTimeout(r, 2000));
+      await new Promise(r => setTimeout(r, 3000));
       try{
         const code = await sock.requestPairingCode(num);
         console.log('\nKOD PAIRING OU:', code, '\n');
@@ -44,8 +46,6 @@ async function start(){
       if(code !== DisconnectReason.loggedOut){
         console.log('Ap rekonekte nan 5 segond...');
         setTimeout(start, 5000);
-      } else {
-        console.log('Ou dekonekte. Chanje sessions5 pou sessions6 epi relanse.');
       }
     }
   });
