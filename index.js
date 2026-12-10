@@ -6,7 +6,7 @@ const handler = require('./lib/handler');
 const seen = new Set();
 
 async function start(){
-  const { state, saveCreds } = await useMultiFileAuthState('sessions4');
+  const { state, saveCreds } = await useMultiFileAuthState('sessions5');
   const sock = makeWASocket({ 
     logger: pino({ level: 'silent' }), 
     auth: state, 
@@ -16,8 +16,25 @@ async function start(){
 
   sock.ev.on('creds.update', saveCreds);
 
+  let pairingDemande = false;
+
   sock.ev.on('connection.update', async (u)=>{
     const { connection, lastDisconnect } = u;
+
+    // PAIRING CODE - mande l lè WhatsApp pare
+    if(connection === 'connecting' && !state.creds.registered && !pairingDemande){
+      pairingDemande = true;
+      const num = (process.env.PAIRING_NUMBER || config.pairingNumber || '').replace(/[^0-9]/g, '');
+      console.log('Ap mande kod pou nimewo:', num);
+      await new Promise(r => setTimeout(r, 2000));
+      try{
+        const code = await sock.requestPairingCode(num);
+        console.log('\nKOD PAIRING OU:', code, '\n');
+      }catch(e){
+        console.log('Pairing echwe:', e.message);
+        pairingDemande = false;
+      }
+    }
 
     if(connection==='open') console.log('✅ DARLENS BOT konekte!');
 
@@ -28,7 +45,7 @@ async function start(){
         console.log('Ap rekonekte nan 5 segond...');
         setTimeout(start, 5000);
       } else {
-        console.log('Ou dekonekte. Chanje sessions4 pou sessions5 epi relanse.');
+        console.log('Ou dekonekte. Chanje sessions5 pou sessions6 epi relanse.');
       }
     }
   });
@@ -39,30 +56,6 @@ async function start(){
     if(id){ seen.add(id); if(seen.size > 500) seen.clear(); }
     await handler(sock,m);
   });
-
-  // PAIRING CODE - san QR, eseye 3 fwa
-  if(!state.creds.registered){
-    setTimeout(async ()=>{
-      const num = (process.env.PAIRING_NUMBER || config.pairingNumber || '').replace(/[^0-9]/g, '');
-      console.log('Ap mande kod pou nimewo:', num);
-      if(!num){
-        console.log('ERÈ: PAIRING_NUMBER vid! Mete l nan Render > Environment');
-        return;
-      }
-      for(let i=1; i<=3; i++){
-        try{ 
-          const code = await sock.requestPairingCode(num); 
-          console.log('\nKOD PAIRING OU:', code, '\n');
-          break;
-        }catch(e){ 
-          console.log(`Eseye ${i}/3 echwe:`, e.message);
-          await new Promise(r => setTimeout(r, 5000));
-        }
-      }
-    }, 8000);
-  } else {
-    console.log('Deja anrejistre, ap tann koneksyon...');
-  }
 }
 
 start();
