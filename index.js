@@ -6,7 +6,7 @@ const handler = require('./lib/handler');
 const seen = new Set();
 
 async function start(){
-  const { state, saveCreds } = await useMultiFileAuthState('sessions3');
+  const { state, saveCreds } = await useMultiFileAuthState('sessions4');
   const sock = makeWASocket({ 
     logger: pino({ level: 'silent' }), 
     auth: state, 
@@ -28,7 +28,7 @@ async function start(){
         console.log('Ap rekonekte nan 5 segond...');
         setTimeout(start, 5000);
       } else {
-        console.log('Ou dekonekte. Chanje sessions3 pou sessions4 epi relanse.');
+        console.log('Ou dekonekte. Chanje sessions4 pou sessions5 epi relanse.');
       }
     }
   });
@@ -40,22 +40,26 @@ async function start(){
     await handler(sock,m);
   });
 
-  // PAIRING CODE - san QR
+  // PAIRING CODE - san QR, eseye 3 fwa
   if(!state.creds.registered){
     setTimeout(async ()=>{
-      try{ 
-        const num = (process.env.PAIRING_NUMBER || config.pairingNumber || '').replace(/[^0-9]/g, '');
-        console.log('Ap mande kod pou nimewo:', num);
-        if(!num){
-          console.log('ERÈ: PAIRING_NUMBER vid! Mete l nan Render > Environment');
-          return;
-        }
-        const code = await sock.requestPairingCode(num); 
-        console.log('\nKOD PAIRING OU:', code, '\n'); 
-      }catch(e){ 
-        console.log('Pairing echwe:', e.message); 
+      const num = (process.env.PAIRING_NUMBER || config.pairingNumber || '').replace(/[^0-9]/g, '');
+      console.log('Ap mande kod pou nimewo:', num);
+      if(!num){
+        console.log('ERÈ: PAIRING_NUMBER vid! Mete l nan Render > Environment');
+        return;
       }
-    }, 3000);
+      for(let i=1; i<=3; i++){
+        try{ 
+          const code = await sock.requestPairingCode(num); 
+          console.log('\nKOD PAIRING OU:', code, '\n');
+          break;
+        }catch(e){ 
+          console.log(`Eseye ${i}/3 echwe:`, e.message);
+          await new Promise(r => setTimeout(r, 5000));
+        }
+      }
+    }, 8000);
   } else {
     console.log('Deja anrejistre, ap tann koneksyon...');
   }
